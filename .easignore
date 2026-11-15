@@ -1,0 +1,9 @@
+# What `eas build` uploads to Expo's build servers. It replaces .gitignore for EAS, so it is an allow-list:
+# only the app goes up (including the git-ignored app/app.local.json and app/google-services.json).
+# Never your profile, letters, Gmail token or database.
+/*
+!/app
+/app/node_modules
+/app/.expo
+/app/ios
+/app/android

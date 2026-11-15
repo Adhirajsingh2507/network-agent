@@ -1,0 +1,119 @@
+# Your profile: the ONLY source of facts about you.
+# The agent may select and reorder these facts, never invent new ones.
+# Copy this folder to ./profile (git-ignored) and replace everything with your own details:
+#   cp -r examples/profile profile
+
+identity:
+  name: Alex Example
+  headline: Data Science Undergraduate
+  email: alex.example@gmail.com        # the Gmail account the agent sends from
+  phone: "+00 0000 000000"
+  location: Nairobi, Kenya
+
+links:
+  linkedin: https://linkedin.com/in/alex-example
+  github: https://github.com/alex-example
+  website: https://alex-example.dev
+
+# What you are aiming for. Every search and every email is built from this section.
+goal:
+  summary: >-
+    Start a Master's in Data Science in the Netherlands, then work on machine learning for healthcare.
+  country: the Netherlands                       # where you want to study
+  study: a Master's (M.Sc.) in Data Science or Artificial Intelligence
+  intake: September 2027
+  institutions: public research universities (not private institutions)
+  programme_language: English-taught
+  tuition: Include all public universities, but always state the non-EU tuition fee.
+  # Optional: where to look and whom to ask (sensible defaults are used if omitted).
+  programme_sources: Study in NL (studyinnl.org), Studiekeuzedatabase, official university pages
+  advisor_offices: the programme's admissions office or study adviser, or the university's International Office
+  # Who to look for.
+  research_fields: [machine learning for healthcare, medical imaging, natural language processing, fairness in ML]
+  industry_fields: [machine learning, data engineering, health tech, MLOps]
+  industry_regions: the Netherlands, elsewhere in Europe, Kenya, or remote
+  industry_asks: [internship, referral, mentorship, a short advice call]
+  professor_ask: advice, or a future path into their group (thesis projects, student assistant roles)
+  interests: [machine learning, data engineering, healthcare]
+
+# Used only in emails to university advisors. Marks are never put in an email's opening.
+advisor_context:
+  eligibility: B.Sc. in Computer Science (final year) at the University of Example; current GPA 3.6/4.0.
+  tests: IELTS planned for March 2027; no score yet.
+  questions:
+    - Is my B.Sc. in Computer Science sufficient for direct admission, or are deficiency courses required?
+    - What are the application deadlines and required documents for international applicants?
+  finances: Looking for scholarships; mention only if asking about fees.
+
+# People the agent must never contact.
+do_not_contact:
+  - {name: Jane Placeholder, org: Example University, reason: already emailed manually}
+
+# Default profile paragraph on the CV (the agent re-angles it per person, using only facts below).
+summary: >-
+  Data science undergraduate with hands-on experience building machine-learning pipelines and
+  data tools. Built an image classifier for chest X-rays and an open-source data-validation
+  library. Interested in reliable machine learning for healthcare.
+
+experience:
+  - id: intern
+    role: Data Engineering Intern
+    org: Example Analytics
+    dates: 06/2026 – 08/2026
+    place: Remote
+    bullets:
+      - id: intern.pipeline
+        text: Built batch pipelines in Python and SQL that cut a daily reporting job from 40 to 6 minutes.
+      - id: intern.quality
+        text: Added automated data-quality checks that caught 12 schema breaks before they reached dashboards.
+
+education:
+  - id: bsc
+    degree: B.Sc. Computer Science
+    org: University of Example
+    dates: 09/2023 – Present
+    detail: "GPA: 3.6/4.0. Relevant coursework: Machine Learning, Statistics, Databases, Algorithms."
+
+# Public projects only. Every bullet has an id the CV tailoring step refers to.
+projects:
+  - id: xray
+    name: ChestScan
+    title: Chest X-Ray Classifier
+    repo: https://github.com/alex-example/chestscan
+    tags: [machine-learning, medical-imaging, computer-vision]
+    bullets:
+      - id: xray.core
+        text: Trained a convolutional classifier for chest X-rays that reached 0.91 AUC on a held-out test set.
+      - id: xray.eval
+        text: Added calibration plots and per-group error analysis to check performance across patient groups.
+
+  - id: validate
+    name: tidycheck
+    title: Data-Validation Library
+    repo: https://github.com/alex-example/tidycheck
+    demo: https://alex-example.dev/tidycheck
+    tags: [data-engineering, open-source, python]
+    bullets:
+      - id: validate.core
+        text: Wrote an open-source Python library for declarative data checks, used by 3 student projects.
+      - id: validate.docs
+        text: Documented it with runnable examples and set up CI with tests on three Python versions.
+
+awards:
+  - id: hack
+    title: 2nd Place - Example Health Hackathon
+    org: Example University
+    date: 03/2026
+
+languages: [English, Swahili]
+
+# Optional: files attached to every first email (with the tailored CV), relative to this folder.
+# `as` is the filename the recipient sees. Put the files next to profile.yaml (e.g. profile/lors/).
+attachments: []
+#  - {path: lors/letter-1.pdf, as: Alex_Example_Recommendation_1.pdf}
+attachments_note: ""   # how emails describe the attachments, e.g. "two letters of recommendation"
+
+signature: |
+  Alex Example
+  B.Sc. Computer Science, University of Example
+  GitHub: github.com/alex-example | Web: alex-example.dev

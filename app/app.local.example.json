@@ -1,0 +1,5 @@
+{
+  "owner": "your-expo-username",
+  "projectId": "paste-the-id-from-eas-init",
+  "package": "com.yourname.networkagent"
+}

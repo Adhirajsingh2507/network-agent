@@ -1,0 +1,11 @@
+.env
+data/
+.venv/
+__pycache__/
+*.egg-info/
+app/node_modules/
+app/.expo/
+
+# Your private files: never committed (start from examples/profile)
+/profile/
+/info.md

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ p.identity.name }} - CV</title>
+<style>
+@font-face { font-family: Alegreya; src: url("{{ base }}/fonts/Alegreya.ttf"); font-weight: 400 900; }
+@font-face { font-family: Alegreya; src: url("{{ base }}/fonts/Alegreya-Italic.ttf"); font-weight: 400 900; font-style: italic; }
+@page { size: A4; margin: 11mm 17mm 9mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 10.4pt/1.24 Alegreya, serif; color: #111; }
+a { color: inherit; text-decoration: none; }
+h1 { text-align: center; font-size: 23pt; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
+.headline { text-align: center; font-style: italic; font-size: 14pt; margin-top: 2px; }
+.contact { display: flex; justify-content: center; gap: 18px; margin-top: 7px; font-size: 10pt; }
+.contact span { display: inline-flex; align-items: center; gap: 5px; }
+.contact svg { width: 10px; height: 10px; }
+h2 { font-size: 13pt; font-weight: 700; letter-spacing: .03em; border-bottom: 2px solid #111;
+     margin: 9px 0 4px; padding-bottom: 1px; }
+.row { display: flex; justify-content: space-between; gap: 12px; }
+.row .when { text-align: right; white-space: nowrap; }
+.entry { margin-bottom: 6px; }
+.title { font-weight: 700; }
+.sub { font-style: italic; }
+ul { margin: 1px 0 0 13px; }
+li { margin-bottom: 1px; }
+.langs { display: grid; grid-template-columns: 1fr 1fr; list-style: disc; margin-left: 13px; }
+.links a { display: block; font-weight: 700; margin-bottom: 2px; }
+.links svg { width: 9px; height: 9px; margin-left: 4px; }
+</style>
+</head>
+<body>
+<h1>{{ p.identity.name | upper }}</h1>
+<div class="headline">{{ p.identity.headline }}</div>
+<div class="contact">
+  <span><svg viewBox="0 0 16 12"><path d="M0 0h16v12H0z" fill="#111"/><path d="M0 0l8 6 8-6" stroke="#fff" fill="none" stroke-width="1.4"/></svg>
+    <a href="mailto:{{ p.identity.email }}">{{ p.identity.email }}</a></span>
+  <span><svg viewBox="0 0 16 16"><path fill="#111" d="M3.6 1l2.6 3-1.6 2a9 9 0 005.4 5.4l2-1.6 3 2.6-1.4 2.6C7.5 15 1 8.5 1 2.4z"/></svg>
+    <a href="tel:{{ p.identity.phone | replace(' ', '') }}">{{ p.identity.phone }}</a></span>
+  <span><svg viewBox="0 0 12 16"><path fill="#111" d="M6 0a6 6 0 00-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 00-6-6zm0 8.5A2.5 2.5 0 116 3.5a2.5 2.5 0 010 5z"/></svg>
+    {{ p.identity.location }}</span>
+</div>
+
+<h2>PROFILE</h2>
+<p>{{ summary }}</p>
+
+<h2>WORK EXPERIENCE</h2>
+{% for e in p.experience %}
+<div class="entry">
+  <div class="row"><div><div class="title">{{ e.role }}</div><div class="sub">{{ e.org }}</div></div>
+    <div class="when">{{ e.dates }}<br>{{ e.place }}</div></div>
+  <ul>{% for b in e.bullets %}<li>{{ b.text }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+
+<h2>EDUCATION</h2>
+{% for e in p.education %}
+<div class="entry">
+  <div class="row"><div class="title">{{ e.degree }}</div><div class="when">{{ e.dates }}</div></div>
+  <div class="sub">{{ e.org }}</div>
+  <div>{{ e.detail }}</div>
+</div>
+{% endfor %}
+
+<h2>SELECTED PROJECTS</h2>
+{% for pr in projects %}
+<div class="entry">
+  <div class="title">{{ pr.name }} - {{ pr.title }}</div>
+  <ul>{% for b in pr.bullets %}<li>{{ b.text }}</li>{% endfor %}</ul>
+  <div>Repository: <a href="{{ pr.repo }}">{{ pr.repo | replace('https://', '') }}</a>
+    {%- if pr.demo %} | Demo: <a href="{{ pr.demo }}">{{ pr.demo | replace('https://', '') }}</a>{% endif %}</div>
+</div>
+{% endfor %}
+
+<h2>AWARDS</h2>
+{% for a in p.awards %}
+<div class="entry">
+  <div class="row"><div class="title">{{ a.title }}</div><div class="when">{{ a.date }}</div></div>
+  <div class="sub">{{ a.org }}</div>
+</div>
+{% endfor %}
+
+<h2>LANGUAGES</h2>
+<ul class="langs">{% for l in p.languages %}<li>{{ l }}</li>{% endfor %}</ul>
+
+<h2>WEBSITES &amp; SOCIAL LINKS</h2>
+{% set chain %}<svg viewBox="0 0 16 16"><path fill="none" stroke="#111" stroke-width="1.6" d="M6.5 9.5l3-3M7 4.5l1.5-1.5a3 3 0 014.2 4.2L11.2 8.7M9 11.5l-1.5 1.5a3 3 0 01-4.2-4.2L4.8 7.3"/></svg>{% endset %}
+<div class="links">
+  <a href="{{ p.links.linkedin }}">Linkedin{{ chain }}</a>
+  <a href="{{ p.links.github }}">Github{{ chain }}</a>
+  <a href="{{ p.links.website }}">Personal Website{{ chain }}</a>
+</div>
+</body>
+</html>
