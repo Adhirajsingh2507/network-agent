@@ -45,3 +45,4 @@ example
 # per-user (see app.local.example.json and the README)
 app.local.json
 google-services.json
+local/

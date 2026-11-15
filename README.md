@@ -127,6 +127,7 @@ sudo tailscale up && sudo tailscale set --operator=$USER
    npx eas-cli@latest login
    npx eas-cli@latest init                       # copy the project ID it prints into app.local.json → "projectId"
    ```
+   *Optional:* to use your own icon, put the images in `app/local/` (git-ignored) and add `"icon"` and `"adaptiveIcon"` (`foregroundImage`, `backgroundImage`) entries to `app.local.json`. Then rebuild.
 2. **Notifications (Firebase, free).** In [Firebase](https://console.firebase.google.com):
    - Create a project.
    - Add an **Android app** with exactly the `package` from `app.local.json`.

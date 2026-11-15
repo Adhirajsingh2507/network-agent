@@ -10,8 +10,9 @@ module.exports = ({ config }) => {
   return {
     ...config,
     ...(local.owner ? { owner: local.owner } : {}),
+    ...(local.icon ? { icon: local.icon } : {}), // optional custom icon, e.g. files in app/local/ (git-ignored)
     ios: { ...config.ios, bundleIdentifier: pkg },
-    android: { ...config.android, package: pkg },
+    android: { ...config.android, package: pkg, adaptiveIcon: local.adaptiveIcon ?? config.android.adaptiveIcon },
     extra: { ...config.extra, ...(local.projectId ? { eas: { projectId: local.projectId } } : {}) },
   };
 };
