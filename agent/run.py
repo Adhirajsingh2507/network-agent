@@ -10,12 +10,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from agent import claude, cv, db, gmail, infomd, outbox, push
+from agent import claude, compose, cv, db, gmail, infomd, outbox, push
 from agent.tools import emails_on_page, fetch_page
 
 LOCK = db.ROOT / "data/run.lock"
-PREFIX = {"industry": "IND", "advisor": "ADV", "professor": "PROF"}
-TASK_MINUTES = {"find_industry": 20, "find_advisor": 12, "find_professor": 15}
+PREFIX = {"industry": "IND", "advisor": "ADV", "client": "CLI"}
+TASK_MINUTES = {"find_industry": 20, "find_advisor": 12, "find_client": 20}
 
 
 # ---------- Claude output schema ----------
@@ -62,13 +62,18 @@ class Found(BaseModel):
 
 
 # ---------- verification (deterministic; Claude is not trusted) ----------
-def verify(con, run_id: str, kind: str, c: Candidate, dnc: list[dict]) -> str | None:
+def verify(con, run_id: str, kind: str, c: Candidate, dnc: list[dict], avoid: list[str] = ()) -> str | None:
     """Return a rejection reason, or None if the candidate passes. May clear an unverified linkedin_url."""
     if any(d["name"].lower() in c.name.lower() for d in dnc):
         return "on do-not-contact list"
     if con.execute("SELECT 1 FROM people WHERE lower(name)=lower(?) AND lower(org)=lower(?)",
                    (c.name, c.org)).fetchone():
         return "duplicate (already in ledger)"
+    if kind == "client":
+        if con.execute("SELECT 1 FROM people WHERE kind='client' AND lower(org)=lower(?)", (c.org,)).fetchone():
+            return "duplicate business"
+        if bad := next((a for a in avoid if a.lower() in c.location.lower()), None):
+            return f"in {bad} (avoid_countries)"
     if c.linkedin_url and not ("linkedin.com/in/" in c.linkedin_url and db.was_seen(con, run_id, c.linkedin_url)):
         c.linkedin_url = None  # never keep a LinkedIn URL we did not see in search results
     if c.channel == "linkedin_note":
@@ -97,7 +102,14 @@ def verify(con, run_id: str, kind: str, c: Candidate, dnc: list[dict]) -> str | 
 
 
 # ---------- profile slices for prompts ----------
+def region_for(regions: list[str], day: date) -> str:
+    """One region per day, in order. Repeat a region in profile.yaml to visit it more often."""
+    return regions[day.toordinal() % len(regions)]
+
+
 def profile_for(kind: str, p: dict) -> dict:
+    if kind == "client":
+        return compose.client_facts(p)
     out = {
         "name": p["identity"]["name"], "location": p["identity"]["location"],
         "goal": p["goal"], "links": p["links"],
@@ -146,6 +158,9 @@ def find(x: Ctx, kind: str) -> None:
     n = x.s[f"{kind}_max"]
     if n <= 0:
         return x.say(task, "Skipped (target is 0).")
+    clients = x.p.get("clients")
+    if kind == "client" and not clients:
+        return x.say(task, "Skipped: no `clients` section in profile.yaml.")
     timeout = min(TASK_MINUTES[task] * 60, x.left() - 180)
     if timeout < 120:
         return x.say(task, "Skipped: not enough time left in the 1-hour budget.", "warn")
@@ -153,13 +168,18 @@ def find(x: Ctx, kind: str) -> None:
     dnc = x.p.get("do_not_contact", [])
     vars = {"today": date.today().isoformat(), "max": str(n), "profile": profile_for(kind, x.p),
             "exclude": db.known_people(x.con) + [f"{d['name']} ({d['org']})" for d in dnc] or ["(none yet)"]}
+    avoid = []
+    if kind == "client":
+        avoid = clients.get("avoid_countries", [])
+        vars |= {"region": region_for(clients["regions"], date.today()), "avoid_countries": ", ".join(avoid) or "(none)",
+                 "business_types": ", ".join(clients["business_types"])}
     out = claude.ask(claude.prompt(task, **vars), Found, run_id=x.run_id, task=task, timeout_s=timeout)
 
     accepted, rejected = [], []
     for c in sorted(out.candidates, key=lambda c: -c.fit_score):
         reason = (f"fit {c.fit_score} < {x.s['fit_min']}" if c.fit_score < x.s["fit_min"]
                   else "over today's target" if len(accepted) >= n
-                  else verify(x.con, x.run_id, kind, c, dnc))
+                  else verify(x.con, x.run_id, kind, c, dnc, avoid))
         if reason:
             rejected.append((c.name, c.org, reason))
             continue
@@ -216,9 +236,9 @@ def t_info(x: Ctx) -> None:
 
 TASKS = [("preflight", t_preflight),
          ("replies", t_replies),
+         ("find_client", lambda x: find(x, "client")),
          ("find_industry", lambda x: find(x, "industry")),
          ("find_advisor", lambda x: find(x, "advisor")),
-         ("find_professor", lambda x: find(x, "professor")),
          ("draft", t_draft),
          ("info_md", t_info)]
 
@@ -297,8 +317,8 @@ def run(force: bool = False) -> int:
     infomd.write(con)
     f = x.found
     pending = con.execute("SELECT count(*) FROM outreach WHERE status='draft_ready'").fetchone()[0]
-    x.say("summary", f"Run {run_id} {status}. Found: industry {len(f.get('industry', []))}, "
-                     f"advisors {len(f.get('advisor', []))}, professors {len(f.get('professor', []))}. "
+    x.say("summary", f"Run {run_id} {status}. Found: clients {len(f.get('client', []))}, "
+                     f"industry {len(f.get('industry', []))}, advisors {len(f.get('advisor', []))}. "
                      f"{pending} draft(s) waiting for your approval. Searches today {db.searches_today(con)}.",
           "info" if status == "completed" else "warn", {"screen": "approve"})
     return 0 if status == "completed" else 2

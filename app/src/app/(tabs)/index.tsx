@@ -7,7 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 const TASK_LABEL: Record<string, string> = {
   run: 'Run', preflight: 'Preflight', replies: 'Inbox', find_industry: 'Industry search', find_advisor: 'Advisor search',
-  find_professor: 'Professor search', draft: 'Drafting', info_md: 'info.md', summary: 'Summary', sent: 'Sent',
+  find_client: 'Client search', find_professor: 'Professor search', draft: 'Drafting', info_md: 'info.md', summary: 'Summary', sent: 'Sent',
   limit: 'Usage limit', followups: 'Follow-ups', schedule: 'Schedule',
 };
 

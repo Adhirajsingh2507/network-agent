@@ -102,4 +102,4 @@ export const STATUS_TONE: Record<string, 'neutral' | 'ok' | 'warn' | 'error' | '
   bounced: 'error', skipped: 'neutral', completed: 'ok', running: 'accent', limit: 'warn', failed: 'error',
 };
 
-export const KIND_LABEL = { industry: 'Industry', advisor: 'Advisor', professor: 'Professor' } as const;
+export const KIND_LABEL = { industry: 'Industry', advisor: 'Advisor', client: 'Client', professor: 'Professor' } as const;

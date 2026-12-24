@@ -8,9 +8,9 @@ import { Badge, Btn, Card, ErrorBox, H, Row, Screen, STATUS_TONE, T } from '@/co
 import { useTheme } from '@/hooks/use-theme';
 
 const NUMBERS: { key: keyof Settings; label: string }[] = [
+  { key: 'client_max', label: 'Clients / day' },
   { key: 'industry_max', label: 'Industry people / day' },
   { key: 'advisor_max', label: 'Advisors / day' },
-  { key: 'professor_max', label: 'Professors / day' },
   { key: 'fit_min', label: 'Minimum fit score' },
   { key: 'follow_up_days', label: 'Follow-up after (days)' },
   { key: 'search_monthly_quota', label: 'Searches / month' },

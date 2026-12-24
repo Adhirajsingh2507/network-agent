@@ -152,7 +152,7 @@ def outreach_get(oid: int, c=Depends(con)):
         raise HTTPException(404)
     p = cv.load_profile()
     return {**dict(o), "attachments": ([cv.cv_filename(p)] if o["cv_path"] else [])
-            + ([a["as"] for a in p["attachments"]] if o["type"] == "initial" and o["channel"] == "email" else [])}
+            + ([a["as"] for a in outbox.attachments(p, o["kind"])] if o["type"] == "initial" and o["channel"] == "email" else [])}
 
 
 def _call(fn, *a):

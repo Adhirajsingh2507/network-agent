@@ -6,6 +6,8 @@ Outreach status: draft_ready -> sending -> sent | skipped
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import httpx
+
 from agent import compose, cv, db, gmail
 from agent.push import notify
 
@@ -18,12 +20,25 @@ def _me(p: dict) -> str:
     return p["identity"]["email"].lower()
 
 
+def attachments(p: dict, kind: str) -> list[dict]:
+    """Extra profile files for a first email. Clients get videos of past work, never recommendation letters."""
+    return ([{"path": w["video"], "as": w["as"]} for w in compose.work_videos(p)] if kind == "client"
+            else p["attachments"])
+
+
+def _files(p: dict, kind: str) -> list[tuple[Path, str]]:
+    files = [(cv.PROFILE_DIR / a["path"], a["as"]) for a in attachments(p, kind)]
+    if gone := [str(f) for f, _ in files if not f.is_file()]:
+        raise Conflict(f"attachment missing: {', '.join(gone)}")
+    return files
+
+
 def _mime(o, person, p: dict):
     atts = []
     if o["type"] == "initial":
         if o["cv_path"]:
             atts.append((Path(o["cv_path"]), cv.cv_filename(p)))
-        atts += [(cv.PROFILE_DIR / a["path"], a["as"]) for a in p["attachments"]]
+        atts += _files(p, person["kind"])
     return gmail.build(sender_name=p["identity"]["name"], sender=p["identity"]["email"], to=person["email"],
                        subject=o["subject"], body=o["body"], attachments=atts, in_reply_to=o["in_reply_to"])
 
@@ -40,7 +55,13 @@ def add_draft(con, person, d: compose.Draft, *, type_: str, cv_path=None, thread
     oid = cur.lastrowid
     if person["channel"] == "email" and gmail.connected():
         o = con.execute("SELECT * FROM outreach WHERE id=?", (oid,)).fetchone()
-        draft_id = gmail.create_draft(_mime(o, person, cv.load_profile()), thread_id)
+        try:
+            draft_id = gmail.create_draft(_mime(o, person, cv.load_profile()), thread_id)
+        except (gmail.GmailError, httpx.HTTPError) as e:
+            # The draft is safe in the app and approve() creates the Gmail one. Raising here would leave the row
+            # behind while the person is drafted again next run: two emails to the same person.
+            notify(con, None, "draft", f"Could not copy the draft for {person['name']} to Gmail: {e}", "warn")
+            return oid
         con.execute("UPDATE outreach SET gmail_draft_id=? WHERE id=?", (draft_id, oid))
     return oid
 
@@ -63,8 +84,14 @@ def approve(con, oid: int) -> dict:
         person = _person(con, o["person_id"])
         if person["status"] in ("skipped", "bounced"):
             raise Conflict(f"{person['name']} is {person['status']}")
+        if compose.POSTAL_TODO in o["body"]:
+            raise Conflict(f"replace {compose.POSTAL_TODO} in the message first (US law requires a postal address)")
+        p = cv.load_profile()
+        if person["kind"] == "client" and o["type"] == "initial":
+            _files(p, "client")  # never send without the video the message promises
+            if compose.says_attached(o["body"]) and not attachments(p, "client"):
+                raise Conflict("the message says a video is attached, but profile.yaml now has a link instead: edit it")
         con.execute("UPDATE outreach SET status='sending' WHERE id=?", (oid,))
-    p = cv.load_profile()
     try:
         if person["channel"] == "linkedin_note":  # you send it yourself on LinkedIn; this records it
             msg_id = thread_id = None
@@ -111,6 +138,8 @@ def draft_initials(con, run_id: str, deadline_left, say) -> int:
             say("draft", "Stopping drafting: 1-hour budget nearly used; the rest will be drafted next run.", "warn")
             break
         try:
+            if person["channel"] == "email":
+                _files(p, person["kind"])  # fail before spending a Claude call
             d, cv_path = compose.initial(person, p, run_id, timeout_s=min(300, deadline_left() - 120))
             add_draft(con, person, d, type_="initial", cv_path=cv_path)
         except (compose.claude.UsageLimit, KeyboardInterrupt):
@@ -120,9 +149,9 @@ def draft_initials(con, run_id: str, deadline_left, say) -> int:
             continue
         con.execute("UPDATE people SET status='draft_ready', updated_at=? WHERE id=?", (db.now(), person["id"]))
         n += 1
-        n_att = len(p["attachments"])
+        n_att = len(attachments(p, person["kind"]))
         kind = ("LinkedIn note" if person["channel"] == "linkedin_note"
-                else "Email + tailored CV" + (f" + {n_att} attachment(s)" if n_att else ""))
+                else "Email" + (" + tailored CV" if cv_path else "") + (f" + {n_att} attachment(s)" if n_att else ""))
         say("draft", f"{kind} ready for {person['name']} ({person['org']}): \"{d.subject}\". Review in the app.")
     return n
 
@@ -153,7 +182,7 @@ def check_replies(con, run_id: str | None, say) -> int:
             continue  # already handled this message (e.g. suggestion skipped)
         con.execute("UPDATE people SET status='replied', updated_at=? WHERE id=?", (db.now(), person["id"]))
         thread_text = "\n---\n".join(f"From: {m['from']}\nSubject: {m['subject']}\n\n{m['text'][:3000]}" for m in msgs)
-        d = compose.reply(thread_text, person["id"], p, run_id, timeout_s=240)
+        d = compose.reply(thread_text, person["id"], p, run_id, timeout_s=240, kind=person["kind"])
         add_draft(con, person, d, type_="reply", thread_id=person["tid"], in_reply_to=last["message_id"])
         say("replies", f"{person['name']} ({person['org']}) replied! Suggested response drafted. Review in the app.",
             data={"person_id": person["id"]})
@@ -175,7 +204,7 @@ def draft_followups(con, run_id: str, days: int, say) -> int:
     for o in rows:
         msgs = gmail.thread(o["gmail_thread_id"])
         person = _person(con, o["person_id"])
-        d = compose.followup(o, p, run_id, days, timeout_s=180)
+        d = compose.followup(o, p, run_id, days, timeout_s=180, kind=person["kind"])
         add_draft(con, person, d, type_="follow_up", thread_id=o["gmail_thread_id"],
                   in_reply_to=msgs[-1]["message_id"] if msgs else None)
         say("followups", f"Follow-up drafted for {person['name']} (no reply in {days} days).")

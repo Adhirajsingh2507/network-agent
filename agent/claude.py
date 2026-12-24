@@ -52,11 +52,10 @@ def is_limit(text: str) -> bool:
 WRITER = ("You write short, honest, specific emails for {{name}} ({{headline}}, based in {{location}}). "
           "Never invent facts. Today is {{today}}.")
 GOAL_REQUIRED = ("country", "study", "intake", "institutions", "programme_language", "tuition",
-                 "research_fields", "industry_fields", "industry_regions", "industry_asks")
+                 "industry_fields", "industry_regions", "industry_asks")
 GOAL_DEFAULTS = {
     "programme_sources": "official university pages and national study-programme databases",
     "advisor_offices": "the programme's student advisor, the central student advisory office, or the International Office",
-    "professor_ask": "advice, or a future path into their group (student assistant roles, student projects)",
 }
 
 

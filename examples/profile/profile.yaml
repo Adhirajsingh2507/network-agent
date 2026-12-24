@@ -33,8 +33,33 @@ goal:
   industry_fields: [machine learning, data engineering, health tech, MLOps]
   industry_regions: the Netherlands, elsewhere in Europe, Kenya, or remote
   industry_asks: [internship, referral, mentorship, a short advice call]
-  professor_ask: advice, or a future path into their group (thesis projects, student assistant roles)
   interests: [machine learning, data engineering, healthcare]
+
+# Optional: find small businesses to offer freelance web work to. Delete this section to turn it off.
+# The emails link to links.website and ask for feedback on it.
+clients:
+  offer: [business websites, product catalogues, online stores]
+  facts:                                # the only facts client emails may state about your work
+    - Clients own the domain, the hosting account and the code.
+  # Shown in every first client email: an item with `url` is linked, one without attaches `video`
+  # (path under profile/, recipient sees `as`). Filling in `url` is enough to stop sending the video.
+  work:
+    - name: Baobab Crafts
+      about: a craft shop catalogue I built as a student project
+      url: ""
+      video: media/baobab-demo.mp4
+      as: Baobab_Crafts_Website_Demo.mp4
+    - name: Example Bakery
+      about: a bakery website with online pre-orders
+      url: https://bakery.example/
+  # One region per day, in order. Repeat a line to search it more often.
+  regions: ["United States: independent shops in small towns", "Kenya: Nairobi and Mombasa"]
+  business_types: [gift shops, bakeries, furniture makers]
+  avoid_countries: [Germany, Austria]   # cold sales email needs prior consent there
+  postal_address: ""                    # required by US law; drafts can't be sent until it is filled in
+  signature: |
+    Alex Example
+    Web developer, Nairobi
 
 # Used only in emails to university advisors. Marks are never put in an email's opening.
 advisor_context:

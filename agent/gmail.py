@@ -7,7 +7,9 @@ import base64
 import json
 import mimetypes
 import os
+import uuid
 from email.message import EmailMessage
+from email.policy import SMTP
 from email.utils import formataddr, make_msgid, parseaddr
 from pathlib import Path
 
@@ -21,6 +23,8 @@ SCOPES = ["https://www.googleapis.com/auth/gmail.compose", "https://www.googleap
 CLIENT = db.ROOT / "data/gmail_client.json"
 TOKEN = db.ROOT / "data/gmail_token.json"
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
+UPLOAD = "https://gmail.googleapis.com/upload/gmail/v1/users/me"  # documented route for media; drafts accept up to 35 MB
+UPLOAD_OVER = 3_000_000  # bytes; smaller mail keeps using plain JSON
 
 
 class GmailError(RuntimeError):
@@ -63,8 +67,9 @@ def _creds() -> Credentials:
     return creds
 
 
-def _api(method: str, path: str, **kw) -> dict:
-    r = httpx.request(method, API + path, headers={"Authorization": f"Bearer {_creds().token}"}, timeout=30, **kw)
+def _api(method: str, path: str, base: str = API, headers: dict | None = None, timeout: float = 30, **kw) -> dict:
+    r = httpx.request(method, base + path, headers={"Authorization": f"Bearer {_creds().token}"} | (headers or {}),
+                      timeout=timeout, **kw)
     if r.status_code >= 400:
         raise GmailError(f"Gmail {method} {path}: {r.status_code} {r.text[:300]}")
     return r.json() if r.content else {}
@@ -96,14 +101,23 @@ def _raw(m: EmailMessage) -> str:
     return base64.urlsafe_b64encode(m.as_bytes()).decode()
 
 
+def _write_draft(method: str, path: str, m: EmailMessage, thread_id: str | None, **draft) -> dict:
+    msg = {"threadId": thread_id} if thread_id else {}
+    if len(m.as_bytes()) <= UPLOAD_OVER:
+        return _api(method, path, json=draft | {"message": msg | {"raw": _raw(m)}})
+    b = uuid.uuid4().hex  # multipart upload: metadata part first, then the email itself
+    body = (f"--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(draft | {'message': msg})}\r\n"
+            f"--{b}\r\nContent-Type: message/rfc822\r\n\r\n").encode() + m.as_bytes(policy=SMTP) + f"\r\n--{b}--\r\n".encode()
+    return _api(method, path, base=UPLOAD, params={"uploadType": "multipart"}, content=body, timeout=300,
+                headers={"Content-Type": f"multipart/related; boundary={b}"})
+
+
 def create_draft(m: EmailMessage, thread_id: str | None = None) -> str:
-    msg = {"raw": _raw(m)} | ({"threadId": thread_id} if thread_id else {})
-    return _api("POST", "/drafts", json={"message": msg})["id"]
+    return _write_draft("POST", "/drafts", m, thread_id)["id"]
 
 
 def update_draft(draft_id: str, m: EmailMessage, thread_id: str | None = None) -> None:
-    msg = {"raw": _raw(m)} | ({"threadId": thread_id} if thread_id else {})
-    _api("PUT", f"/drafts/{draft_id}", json={"id": draft_id, "message": msg})
+    _write_draft("PUT", f"/drafts/{draft_id}", m, thread_id, id=draft_id)
 
 
 def send_draft(draft_id: str) -> tuple[str, str]:

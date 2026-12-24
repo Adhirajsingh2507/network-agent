@@ -51,11 +51,16 @@ def render(con) -> str:
               [[r["id"], link(r["name"], r["profile_url"]), r["role"], r["org"], r["location"], r["fit_score"],
                 r["why"], link(r["hook"], r["hook_url"]), contact(r), r["status"], last_sent(con, r["id"])]
                for r in people("industry")]),
+        "## Clients",
+        table(["ID", "Name", "Role", "Business", "Location", "Fit", "Details", "Hook", "Contact", "Status", "Sent"],
+              [[r["id"], link(r["name"], r["profile_url"]), r["role"], r["org"], r["location"], r["fit_score"],
+                r["extra"], link(r["hook"], r["hook_url"]), contact(r), r["status"], last_sent(con, r["id"])]
+               for r in people("client")]),
         "## Universities: advisors",
         table(["ID", "Name", "Office", "University", "Programme", "Contact", "Status", "Sent"],
               [[r["id"], link(r["name"], r["profile_url"]), r["role"], r["org"], r["extra"], contact(r),
                 r["status"], last_sent(con, r["id"])] for r in people("advisor")]),
-        "## Universities: professors",
+        "## Universities: professors (no longer searched)",
         table(["ID", "Name", "Chair / Group", "University", "Fit", "Research overlap", "Hook", "Contact", "Status", "Sent"],
               [[r["id"], link(r["name"], r["profile_url"]), r["role"], r["org"], r["fit_score"], r["extra"],
                 link(r["hook"], r["hook_url"]), contact(r), r["status"], last_sent(con, r["id"])]
@@ -65,10 +70,10 @@ def render(con) -> str:
               [[(r["sent_at"] or r["created_at"])[:10], r["person_id"], r["type"], r["subject"], r["status"]]
                for r in con.execute("SELECT * FROM outreach ORDER BY created_at DESC")]),
         "## Runs",
-        table(["Run", "Started", "Finished", "Status", "Industry", "Advisors", "Professors"],
+        table(["Run", "Started", "Finished", "Status", "Clients", "Industry", "Advisors"],
               [[r["id"], r["started"][:16].replace("T", " "), (r["finished"] or "")[11:16], r["status"],
                 *[con.execute("SELECT count(*) FROM people WHERE run_id=? AND kind=?", (r["id"], k)).fetchone()[0]
-                  for k in ("industry", "advisor", "professor")]]
+                  for k in ("client", "industry", "advisor")]]
                for r in con.execute("SELECT * FROM runs ORDER BY started DESC LIMIT 30")]),
         "## Rejected",
         table(["Name", "Organisation", "Reason", "Date"],

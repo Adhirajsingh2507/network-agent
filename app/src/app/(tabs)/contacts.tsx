@@ -7,7 +7,7 @@ import { usePoll } from '@/lib/use-poll';
 import { Badge, Card, ErrorBox, H, KIND_LABEL, Row, Screen, STATUS_TONE, T } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 
-const FILTERS: (Kind | 'all')[] = ['all', 'industry', 'advisor', 'professor'];
+const FILTERS: (Kind | 'all')[] = ['all', 'client', 'industry', 'advisor', 'professor'];
 
 export default function Contacts() {
   const c = useTheme();

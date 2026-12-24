@@ -10,8 +10,8 @@ DB_PATH = Path(os.environ.get("NA_DB", ROOT / "data/network.db"))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS people (
-  id TEXT PRIMARY KEY,               -- IND-20261111-1 / ADV-... / PROF-...
-  kind TEXT NOT NULL CHECK (kind IN ('industry','advisor','professor')),
+  id TEXT PRIMARY KEY,               -- IND-20261111-1 / ADV-... / CLI-... (PROF-... = history only)
+  kind TEXT NOT NULL CHECK (kind IN ('industry','advisor','professor','client')),
   name TEXT NOT NULL, role TEXT, org TEXT NOT NULL, location TEXT,
   channel TEXT NOT NULL DEFAULT 'email' CHECK (channel IN ('email','linkedin_note')),
   email TEXT UNIQUE, email_source_url TEXT,
@@ -57,7 +57,7 @@ DEFAULTS = {
     "paused": False,
     "industry_max": 2,
     "advisor_max": 1,
-    "professor_max": 1,
+    "client_max": 3,
     "fit_min": 75,
     "search_monthly_quota": 1000,   # Tavily free tier: 1000 credits/mo (basic search = 1); daily cap = quota // 31
     "max_runtime_min": 60,
@@ -81,7 +81,27 @@ def connect() -> sqlite3.Connection:
         con.execute("ALTER TABLE outreach ADD COLUMN in_reply_to TEXT")
     if "retry_after" not in {r["name"] for r in con.execute("PRAGMA table_info(rejected)")}:
         con.execute("ALTER TABLE rejected ADD COLUMN retry_after TEXT")
+    _allow_clients(con)
     return con
+
+
+def _allow_clients(con) -> None:
+    """Databases created before 'client' existed: SQLite cannot alter a CHECK, so rebuild `people` once."""
+    old = "('industry','advisor','professor')"
+    sql = lambda: con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='people'").fetchone()[0]
+    if old not in sql():
+        return
+    con.execute("PRAGMA foreign_keys=OFF")  # no effect inside a transaction, so set it first
+    try:
+        with tx(con):
+            if old in (s := sql()):  # re-check: another process may have just done it
+                con.execute(s.replace("CREATE TABLE people", "CREATE TABLE people_new", 1)
+                            .replace(old, "('industry','advisor','professor','client')"))
+                con.execute("INSERT INTO people_new SELECT * FROM people")
+                con.execute("DROP TABLE people")
+                con.execute("ALTER TABLE people_new RENAME TO people")
+    finally:
+        con.execute("PRAGMA foreign_keys=ON")
 
 
 class tx:

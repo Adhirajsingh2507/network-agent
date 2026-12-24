@@ -62,7 +62,7 @@ export type Status = {
 };
 export type Run = { id: string; started: string; finished: string | null; status: string };
 export type Event = { id: number; run_id: string | null; task: string; level: 'info' | 'warn' | 'error'; message: string; ts: string };
-export type Kind = 'industry' | 'advisor' | 'professor';
+export type Kind = 'industry' | 'advisor' | 'client' | 'professor'; // professor: past contacts only
 export type Person = {
   id: string; kind: Kind; name: string; role: string; org: string; location: string | null;
   channel: 'email' | 'linkedin_note'; email: string | null; email_source_url: string | null;
@@ -79,6 +79,6 @@ export type Draft = Outreach &
   };
 export type ContactDetail = Person & { evidence: { claim: string; source_url: string }[]; outreach: Outreach[] };
 export type Settings = {
-  paused: boolean; industry_max: number; advisor_max: number; professor_max: number;
+  paused: boolean; industry_max: number; advisor_max: number; client_max: number;
   fit_min: number; search_monthly_quota: number; max_runtime_min: number; follow_up_days: number;
 };

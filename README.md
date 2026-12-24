@@ -1,6 +1,6 @@
 # network-agent
 
-**A personal outreach assistant for students.** Every morning it finds a few people worth contacting about your next step (university advisors, professors and industry professionals), researches them from public sources, and writes a personal email with a CV tailored to each one. You approve every message from your phone. Nothing is ever sent without your tap.
+**A personal outreach assistant for students.** Every morning it finds a few people worth contacting about your next step (university advisors, industry professionals and, if you freelance, small businesses that could become clients), researches them from public sources, and writes a personal email with a CV tailored to each one. You approve every message from your phone. Nothing is ever sent without your tap.
 
 It runs on your own laptop, uses your own Claude subscription, and costs nothing beyond that.
 
@@ -8,7 +8,7 @@ It runs on your own laptop, uses your own Claude subscription, and costs nothing
 
 ## Why it exists
 
-Applying abroad (for a Bachelor's, a Master's, a PhD or a first job) depends a lot on **talking to the right people**: the advisor who knows whether you're eligible, the professor whose lab fits your projects, the engineer who can refer you. Doing that well is slow:
+Applying abroad (for a Bachelor's, a Master's, a PhD or a first job) depends a lot on **talking to the right people**: the advisor who knows whether you're eligible, the engineer who can refer you. Doing that well is slow:
 
 | The problem | What usually happens |
 |---|---|
@@ -22,10 +22,10 @@ Applying abroad (for a Bachelor's, a Master's, a PhD or a first job) depends a l
 
 | Step | What the agent does | How it stays honest |
 |---|---|---|
-| **1. Find** | Searches for 1–2 industry people, 1 university advisor and 1 professor that match *your* goal and fields | Scores each candidate out of 100 and keeps only those at 75 or more |
+| **1. Find** | Searches for up to 3 small businesses, 2 industry people and 1 university advisor that match *your* goal and fields | Scores each candidate out of 100 and keeps only those at 75 or more |
 | **2. Verify** | Opens their pages and checks the email address, the role and the work it plans to mention | An email is used only if it appears on a page it actually opened. No guessed addresses. LinkedIn is never scraped |
 | **3. Write** | Writes a short email (90–220 words) that mentions one real piece of their work and links it to one of your projects | It may state only facts from your `profile.yaml`. Links are checked against an allow-list |
-| **4. Tailor** | Builds a one-page CV for each person, choosing your most relevant projects | The CV can reuse only lines you wrote yourself |
+| **4. Tailor** | Builds a one-page CV for each person, choosing your most relevant projects (clients get links to your past work instead) | The CV can reuse only lines you wrote yourself |
 | **5. Approve** | Sends a notification to your phone. You read, edit, approve or skip each draft | **Nothing is sent without your tap** |
 | **6. Follow up** | Checks Gmail for replies every 30 minutes and drafts a suggested answer. After 7 days without a reply it drafts **one** polite follow-up | Never contacts anyone twice, or anyone on your do-not-contact list |
 
@@ -76,8 +76,9 @@ cp -r examples/profile profile        # profile/ is git-ignored: your data never
 ```
 Edit `profile/profile.yaml`:
 - `identity`, `links`, `signature`: who you are. `identity.email` must be the Gmail account you'll send from.
-- `goal`: **what you want and where**: country, study level, intake, kinds of institutions, research fields, industry fields and regions. Every search and every email is built from this.
+- `goal`: **what you want and where**: country, study level, intake, kinds of institutions, industry fields and regions. Every search and every email is built from this.
 - `experience`, `education`, `projects`, `awards`: your facts. The agent may choose among them and reorder them, but never invent new ones. Give each bullet an `id`.
+- `clients` (optional): what you build for businesses, which regions and business types to search, and the postal address US law requires in sales emails. Emails show the past work listed under `work` and ask for feedback: an item with a `url` is linked, one without attaches its `video` (a file under `profile/`, at most about 15 MB). If the video file is missing, that person isn't drafted until it's there. Delete the section to turn it off.
 - `advisor_context`: your eligibility details, test progress, and the questions to ask advisors.
 - `attachments` (optional): extra files attached to every first email, such as recommendation letters. Put them in `profile/`.
 - `do_not_contact`: people the agent must never email.
@@ -166,6 +167,7 @@ Setup is done.
 - Only facts from your `profile.yaml`; links in emails are checked against an allow-list; no marks or grades in an email's opening.
 - One-page CV built only from lines you wrote.
 - Never contacts anyone twice, and at most one follow-up per person.
+- Client emails always carry an opt-out line, and can't be sent until your postal address is filled in. Countries in `avoid_countries` are rejected.
 - Nothing is sent without your approval.
 - Good candidates rejected only for a fixable reason (for example, no public email found yet) are checked again after 30 days. Poor fits are never suggested again.
 - Hard daily search cap, so it can't exceed Tavily's free plan.
@@ -192,7 +194,7 @@ tests/            offline checks (they use the example profile, never yours)
 | Google won't publish: "complete branding first" | Add the home page, privacy policy and authorized domain (Phase 1, step 4.3) and save |
 | `gmail-login` says the client file is missing | Your browser may have saved the JSON somewhere else. Find `client_secret_*.json` and move it to `data/gmail_client.json` |
 | `eas credentials` says "File does not exist" | Type the full path; the grey text is only a placeholder |
-| Few or no people found | Widen `goal.research_fields` / `industry_fields` / `industry_regions`, or lower *Minimum fit* in the Run tab |
+| Few or no people found | Widen `goal.industry_fields` / `industry_regions` or `clients.regions` / `business_types`, or lower *Minimum fit* in the Run tab |
 | "usage limit" in the log | Claude's limit was reached. The run saves its progress and retries once after the reset |
 
 ## License
